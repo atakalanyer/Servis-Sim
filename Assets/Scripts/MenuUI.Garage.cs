@@ -694,7 +694,7 @@ public partial class MenuUI
                 ol.rectTransform.Fill();
             }
         }
-        float hy = y0 + 2 * (ch + gap) + 4f;
+        float hy = y0 + ((Garage.HornNames.Length + 2) / 3) * (ch + gap) + 4f;
         HintText("Çal düğmesiyle satın almadan dinle. Oyunda H tuşu / korna düğmesi ile çalar.", hy);
         HintText("Seçili: " + Garage.HornNames[Mathf.Clamp(d.horn, 0, Garage.HornNames.Length - 1)] + (d.horn == 0 ? " (ücretsiz)" : ""), hy + 38f);
     }

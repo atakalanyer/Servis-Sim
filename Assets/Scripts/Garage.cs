@@ -49,13 +49,13 @@ public static class Garage
     public static readonly string[] ZoneNames = { "Kaput", "Sol yan", "Sağ yan", "Arka" };
 
     // ---- korna: 0 = servisin kendi (ücretsiz) sesi, diğerleri Resources/Horns/<dosya> (.ogg). Yeni ses eklemek için dizilere bir satır ekle.
-    public static readonly string[] HornNames = { "Klasik", "Arap Havalı", "Arap Kompakt", "Salyangoz Havalı", "Üçlü Havalı", "Baba Korna" };
-    public static readonly string[] HornFiles = { null, "Horn_ArapHavali", "Horn_ArapKompakt", "Horn_Salyangoz", "Horn_UcluHavali", "Horn_BabaKorna" };
+    public static readonly string[] HornNames = { "Klasik", "Arap Havalı", "Arap Kompakt", "Salyangoz Havalı", "Üçlü Havalı", "Baba Korna", "Okan Buruk" };
+    public static readonly string[] HornFiles = { null, "Horn_ArapHavali", "Horn_ArapKompakt", "Horn_Salyangoz", "Horn_UcluHavali", "Horn_BabaKorna", "Horn_OkanBuruk" };
     public static readonly string[] HornInfo =
     {
-        "Servisin kendi sesi (ücretsiz)", "Güçlü, keskin havalı korna", "Kompakt tip arap kornası", "Tır tipi salyangoz korna", "Üç borulu ağır havalı korna", "Melodili baba kornası"
+        "Servisin kendi sesi (ücretsiz)", "Güçlü, keskin havalı korna", "Kompakt tip arap kornası", "Tır tipi salyangoz korna", "Üç borulu ağır havalı korna", "Melodili baba kornası", "Okan Buruk korna müziği"
     };
-    public static readonly int[] HornPrices = { 0, 200, 250, 300, 400, 350 };
+    public static readonly int[] HornPrices = { 0, 200, 250, 300, 400, 350, 450 };
     /// <summary>Envanter anahtarı (GameData.items içinde saklanır).</summary>
     public static string HornKey(int i) { return i <= 0 || i >= HornFiles.Length ? "horn0" : "hn_" + HornFiles[i]; }
 
