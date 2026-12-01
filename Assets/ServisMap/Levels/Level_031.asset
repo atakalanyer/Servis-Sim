@@ -1,0 +1,122 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 689c304788edaad4da3bdbed62632bef, type: 3}
+  m_Name: Level_031
+  m_EditorClassIdentifier: Assembly-CSharp::ServisMap.Levels.LevelData
+  levelNumber: 31
+  displayName: "Level 31 \u2014 Okul Servisi (D\xF6n\xFC\u015F)"
+  description: "Okul 4 \xF6n\xFCnden 12 \xF6\u011Frenci al, 5 durakta evlerine b\u0131rak ve Otob\xFCs Garaj\u0131'a d\xF6n. S\xFCre: 7:25. Engel: 6. Trafik: Medium, hava: Clear, saat: Noon."
+  mode: 0
+  direction: 1
+  eventKind: 0
+  start:
+    label: Okul 4
+    position: {x: 808.125, y: -6.7828695e-08, z: 121.875}
+    yaw: -90
+  stops:
+  - label: "Durak 337 (Kuzeydo\u011Fu Apartmanlar\u0131)"
+    position: {x: 528.593175, y: -6.7828695e-08, z: 241.875}
+    yaw: -90
+    passengers: 1
+    radius: 4.5
+    dwellSeconds: 4
+  - label: "Durak 369 (Kuzeydo\u011Fu Evleri)"
+    position: {x: 665.5128, y: -6.7828695e-08, z: 61.875}
+    yaw: -90
+    passengers: 3
+    radius: 4.5
+    dwellSeconds: 6
+  - label: "Durak 324 (G\xFCneydo\u011Fu Evleri)"
+    position: {x: 547.21395, y: -6.7828695e-08, z: -178.125}
+    yaw: 90
+    passengers: 2
+    radius: 4.5
+    dwellSeconds: 5
+  - label: "Durak 352 (G\xFCneydo\u011Fu Evleri)"
+    position: {x: 601.875, y: -6.7828695e-08, z: -408.57999}
+    yaw: -0
+    passengers: 3
+    radius: 4.5
+    dwellSeconds: 6
+  - label: "Durak 282 (G\xFCneydo\u011Fu Evleri)"
+    position: {x: 478.125, y: -6.7828695e-08, z: -659.580045}
+    yaw: -180
+    passengers: 3
+    radius: 4.5
+    dwellSeconds: 6
+  destination:
+    label: "Otob\xFCs Garaj\u0131"
+    position: {x: 598.125, y: -6.7828695e-08, z: -808.125}
+    yaw: -180
+  timeLimitSeconds: 445
+  idealDriveSeconds: 267.234285
+  timeSlackFactor: 1.5621212
+  routeLengthMeters: 1995.66135
+  routePath:
+  - {x: 808.125, y: -6.7828695e-08, z: 120}
+  - {x: 720, y: -6.7828695e-08, z: 120}
+  - {x: 600, y: -6.7828695e-08, z: 120}
+  - {x: 600, y: -6.7828695e-08, z: 240}
+  - {x: 528.593175, y: -6.7828695e-08, z: 240}
+  - {x: 600, y: -6.7828695e-08, z: 240}
+  - {x: 600, y: -6.7828695e-08, z: 120}
+  - {x: 600, y: -6.7828695e-08, z: 61.875}
+  - {x: 665.5128, y: -6.7828695e-08, z: 61.875}
+  - {x: 600, y: -6.7828695e-08, z: 61.875}
+  - {x: 600, y: -6.7828695e-08, z: 0}
+  - {x: 600, y: -6.7828695e-08, z: -58.125}
+  - {x: 600, y: -6.7828695e-08, z: -120}
+  - {x: 600, y: -6.7828695e-08, z: -178.125}
+  - {x: 547.21395, y: -6.7828695e-08, z: -178.125}
+  - {x: 600, y: -6.7828695e-08, z: -178.125}
+  - {x: 600, y: -6.7828695e-08, z: -240}
+  - {x: 600, y: -6.7828695e-08, z: -360}
+  - {x: 600, y: -6.7828695e-08, z: -408.57999}
+  - {x: 600, y: -6.7828695e-08, z: -480}
+  - {x: 480, y: -6.7828695e-08, z: -480}
+  - {x: 480, y: -6.7828695e-08, z: -538.125}
+  - {x: 480, y: -6.7828695e-08, z: -600}
+  - {x: 480, y: -6.7828695e-08, z: -659.580045}
+  - {x: 480, y: -6.7828695e-08, z: -720}
+  - {x: 541.875, y: -6.7828695e-08, z: -720}
+  - {x: 600, y: -6.7828695e-08, z: -720}
+  - {x: 600, y: -6.7828695e-08, z: -808.125}
+  obstacles:
+  - type: 4
+    position: {x: 657.383325, y: -6.7828695e-08, z: 121.875}
+    yaw: -90
+    size: {x: 3.9, y: 14}
+  - type: 5
+    position: {x: 600, y: -6.7828695e-08, z: 159.48141}
+    yaw: 0
+    size: {x: 7.5, y: 12}
+  - type: 5
+    position: {x: 600, y: -6.7828695e-08, z: 199.038165}
+    yaw: 180
+    size: {x: 7.5, y: 12}
+  - type: 1
+    position: {x: 600, y: -6.7828695e-08, z: -286.544775}
+    yaw: 180
+    size: {x: 7.5, y: 0.9}
+  - type: 5
+    position: {x: 543.208005, y: -6.7828695e-08, z: -480}
+    yaw: -90
+    size: {x: 7.5, y: 12}
+  - type: 2
+    position: {x: 598.125, y: -6.7828695e-08, z: -754.46961}
+    yaw: 180
+    size: {x: 3.9, y: 1}
+  traffic: 1
+  weather: 0
+  timeOfDay: 1
+  difficulty01: 0.3030303
+  mapScale: 1.5

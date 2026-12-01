@@ -1,0 +1,255 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 689c304788edaad4da3bdbed62632bef, type: 3}
+  m_Name: Level_099
+  m_EditorClassIdentifier: Assembly-CSharp::ServisMap.Levels.LevelData
+  levelNumber: 99
+  displayName: "Level 99 \u2014 Okul Servisi (D\xF6n\xFC\u015F)"
+  description: "Okul 3 \xF6n\xFCnden 23 \xF6\u011Frenci al, 12 durakta evlerine b\u0131rak ve Otob\xFCs Garaj\u0131'a d\xF6n. S\xFCre: 13:50. Engel: 20. Trafik: RushHour, hava: HeavyRain, saat: Evening."
+  mode: 0
+  direction: 1
+  eventKind: 0
+  start:
+    label: Okul 3
+    position: {x: -241.875, y: -6.7828695e-08, z: 808.125}
+    yaw: -180
+  stops:
+  - label: "Durak 136 (Kuzeybat\u0131 Evleri)"
+    position: {x: -481.875, y: -6.7828695e-08, z: 855.04245}
+    yaw: -180
+    passengers: 1
+    radius: 4.5
+    dwellSeconds: 4
+  - label: "Durak 87 (Kuzeybat\u0131 Evleri)"
+    position: {x: -718.125, y: -6.7828695e-08, z: 769.2135}
+    yaw: -0
+    passengers: 1
+    radius: 4.5
+    dwellSeconds: 4
+  - label: "Durak 33 (Kuzeybat\u0131 Evleri)"
+    position: {x: -811.875, y: -6.7828695e-08, z: 526.20495}
+    yaw: -0
+    passengers: 4
+    radius: 4.5
+    dwellSeconds: 7
+  - label: "Durak 26 (Kuzeybat\u0131 Evleri)"
+    position: {x: -721.875, y: -6.7828695e-08, z: 314.79177}
+    yaw: -180
+    passengers: 2
+    radius: 4.5
+    dwellSeconds: 5
+  - label: "Durak 119 (Kuzeybat\u0131 Evleri)"
+    position: {x: -543.964455, y: -6.7828695e-08, z: 181.875}
+    yaw: -90
+    passengers: 2
+    radius: 4.5
+    dwellSeconds: 5
+  - label: "Durak 109 (G\xFCneybat\u0131 Evleri)"
+    position: {x: -528.54675, y: -6.7828695e-08, z: -58.125}
+    yaw: 90
+    passengers: 2
+    radius: 4.5
+    dwellSeconds: 5
+  - label: "Durak 103 (G\xFCneybat\u0131 Apartmanlar\u0131)"
+    position: {x: -481.875, y: -6.7828695e-08, z: -293.971755}
+    yaw: -180
+    passengers: 2
+    radius: 4.5
+    dwellSeconds: 5
+  - label: "Durak 146 (G\xFCneybat\u0131 Apartmanlar\u0131)"
+    position: {x: -292.52694, y: -6.7828695e-08, z: -418.125}
+    yaw: 90
+    passengers: 1
+    radius: 4.5
+    dwellSeconds: 4
+  - label: "Durak 170 (G\xFCneybat\u0131 Apartmanlar\u0131)"
+    position: {x: -121.875, y: -6.7828695e-08, z: -574.63575}
+    yaw: -180
+    passengers: 2
+    radius: 4.5
+    dwellSeconds: 5
+  - label: "Durak 202 (G\xFCneydo\u011Fu Evleri)"
+    position: {x: 93.146541, y: -6.7828695e-08, z: -601.875}
+    yaw: 90
+    passengers: 4
+    radius: 4.5
+    dwellSeconds: 7
+  - label: "Durak 249 (G\xFCneydo\u011Fu Evleri)"
+    position: {x: 332.59071, y: -6.7828695e-08, z: -598.125}
+    yaw: -90
+    passengers: 1
+    radius: 4.5
+    dwellSeconds: 4
+  - label: "Durak 275 (G\xFCneydo\u011Fu Evleri)"
+    position: {x: 433.38285, y: -6.7828695e-08, z: -811.875}
+    yaw: 90
+    passengers: 1
+    radius: 4.5
+    dwellSeconds: 4
+  destination:
+    label: "Otob\xFCs Garaj\u0131"
+    position: {x: 598.125, y: -6.7828695e-08, z: -808.125}
+    yaw: -180
+  timeLimitSeconds: 830
+  idealDriveSeconds: 674.61165
+  timeSlackFactor: 1.1362627
+  routeLengthMeters: 4154.5086
+  routePath:
+  - {x: -240, y: -6.7828695e-08, z: 808.125}
+  - {x: -240, y: -6.7828695e-08, z: 900}
+  - {x: -360, y: -6.7828695e-08, z: 900}
+  - {x: -480, y: -6.7828695e-08, z: 900}
+  - {x: -480, y: -6.7828695e-08, z: 855.04245}
+  - {x: -480, y: -6.7828695e-08, z: 900}
+  - {x: -600, y: -6.7828695e-08, z: 900}
+  - {x: -720, y: -6.7828695e-08, z: 900}
+  - {x: -720, y: -6.7828695e-08, z: 811.875}
+  - {x: -720, y: -6.7828695e-08, z: 769.2135}
+  - {x: -720, y: -6.7828695e-08, z: 720}
+  - {x: -720, y: -6.7828695e-08, z: 661.875}
+  - {x: -720, y: -6.7828695e-08, z: 600}
+  - {x: -811.875, y: -6.7828695e-08, z: 600}
+  - {x: -811.875, y: -6.7828695e-08, z: 526.20495}
+  - {x: -811.875, y: -6.7828695e-08, z: 480}
+  - {x: -720, y: -6.7828695e-08, z: 480}
+  - {x: -720, y: -6.7828695e-08, z: 360}
+  - {x: -720, y: -6.7828695e-08, z: 314.79177}
+  - {x: -720, y: -6.7828695e-08, z: 240}
+  - {x: -658.125, y: -6.7828695e-08, z: 240}
+  - {x: -600, y: -6.7828695e-08, z: 240}
+  - {x: -600, y: -6.7828695e-08, z: 181.875}
+  - {x: -543.964455, y: -6.7828695e-08, z: 181.875}
+  - {x: -480, y: -6.7828695e-08, z: 181.875}
+  - {x: -480, y: -6.7828695e-08, z: 120}
+  - {x: -480, y: -6.7828695e-08, z: 61.875}
+  - {x: -480, y: -6.7828695e-08, z: 0}
+  - {x: -480, y: -6.7828695e-08, z: -58.125}
+  - {x: -528.54675, y: -6.7828695e-08, z: -58.125}
+  - {x: -480, y: -6.7828695e-08, z: -58.125}
+  - {x: -480, y: -6.7828695e-08, z: -120}
+  - {x: -480, y: -6.7828695e-08, z: -240}
+  - {x: -480, y: -6.7828695e-08, z: -293.971755}
+  - {x: -480, y: -6.7828695e-08, z: -360}
+  - {x: -360, y: -6.7828695e-08, z: -360}
+  - {x: -360, y: -6.7828695e-08, z: -418.125}
+  - {x: -292.52694, y: -6.7828695e-08, z: -418.125}
+  - {x: -240, y: -6.7828695e-08, z: -418.125}
+  - {x: -240, y: -6.7828695e-08, z: -480}
+  - {x: -120, y: -6.7828695e-08, z: -480}
+  - {x: -120, y: -6.7828695e-08, z: -538.125}
+  - {x: -120, y: -6.7828695e-08, z: -574.63575}
+  - {x: -120, y: -6.7828695e-08, z: -600}
+  - {x: -58.125, y: -6.7828695e-08, z: -600}
+  - {x: 0, y: -6.7828695e-08, z: -600}
+  - {x: 61.875, y: -6.7828695e-08, z: -600}
+  - {x: 93.146541, y: -6.7828695e-08, z: -600}
+  - {x: 120, y: -6.7828695e-08, z: -600}
+  - {x: 181.875, y: -6.7828695e-08, z: -600}
+  - {x: 240, y: -6.7828695e-08, z: -600}
+  - {x: 301.875, y: -6.7828695e-08, z: -600}
+  - {x: 332.59071, y: -6.7828695e-08, z: -600}
+  - {x: 360, y: -6.7828695e-08, z: -600}
+  - {x: 360, y: -6.7828695e-08, z: -658.125}
+  - {x: 360, y: -6.7828695e-08, z: -720}
+  - {x: 360, y: -6.7828695e-08, z: -811.875}
+  - {x: 433.38285, y: -6.7828695e-08, z: -811.875}
+  - {x: 480, y: -6.7828695e-08, z: -811.875}
+  - {x: 480, y: -6.7828695e-08, z: -900}
+  - {x: 600, y: -6.7828695e-08, z: -900}
+  - {x: 600, y: -6.7828695e-08, z: -811.875}
+  - {x: 600, y: -6.7828695e-08, z: -808.125}
+  obstacles:
+  - type: 1
+    position: {x: -240, y: -6.7828695e-08, z: 866.28525}
+    yaw: 0
+    size: {x: 7.5, y: 0.9}
+  - type: 3
+    position: {x: -301.23546, y: -6.7828695e-08, z: 900}
+    yaw: -90
+    size: {x: 15, y: 4}
+  - type: 5
+    position: {x: -437.119905, y: -6.7828695e-08, z: 900}
+    yaw: -90
+    size: {x: 15, y: 12}
+  - type: 3
+    position: {x: -510.47859, y: -6.7828695e-08, z: 900}
+    yaw: -90
+    size: {x: 15, y: 4}
+  - type: 5
+    position: {x: -558.4029, y: -6.7828695e-08, z: 900}
+    yaw: -90
+    size: {x: 15, y: 12}
+  - type: 3
+    position: {x: -641.593875, y: -6.7828695e-08, z: 900}
+    yaw: -90
+    size: {x: 15, y: 4}
+  - type: 4
+    position: {x: -678.55989, y: -6.7828695e-08, z: 905.625}
+    yaw: -90
+    size: {x: 3.9, y: 14}
+  - type: 5
+    position: {x: -763.06035, y: -6.7828695e-08, z: 600}
+    yaw: -90
+    size: {x: 7.5, y: 12}
+  - type: 5
+    position: {x: -760.87299, y: -6.7828695e-08, z: 480}
+    yaw: 90
+    size: {x: 7.5, y: 12}
+  - type: 5
+    position: {x: -720, y: -6.7828695e-08, z: 398.20569}
+    yaw: 180
+    size: {x: 7.5, y: 12}
+  - type: 2
+    position: {x: -481.875, y: -6.7828695e-08, z: 148.04169}
+    yaw: 180
+    size: {x: 3.9, y: 1}
+  - type: 3
+    position: {x: -480, y: -6.7828695e-08, z: -176.87238}
+    yaw: 180
+    size: {x: 7.5, y: 4}
+  - type: 2
+    position: {x: -448.26345, y: -6.7828695e-08, z: -361.875}
+    yaw: 90
+    size: {x: 3.9, y: 1}
+  - type: 3
+    position: {x: -197.163945, y: -6.7828695e-08, z: -480}
+    yaw: 90
+    size: {x: 7.5, y: 4}
+  - type: 2
+    position: {x: 358.125, y: -6.7828695e-08, z: -628.71423}
+    yaw: 180
+    size: {x: 3.9, y: 1}
+  - type: 1
+    position: {x: 360, y: -6.7828695e-08, z: -760.44435}
+    yaw: 180
+    size: {x: 7.5, y: 0.9}
+  - type: 0
+    position: {x: 478.1613, y: -6.7828695e-08, z: -842.6169}
+    yaw: 180
+    size: {x: 1.4, y: 1.4}
+  - type: 4
+    position: {x: 526.6758, y: -6.7828695e-08, z: -905.625}
+    yaw: 90
+    size: {x: 3.9, y: 14}
+  - type: 0
+    position: {x: 564.006225, y: -6.7828695e-08, z: -905.63085}
+    yaw: 90
+    size: {x: 1.4, y: 1.4}
+  - type: 5
+    position: {x: 600, y: -6.7828695e-08, z: -860.187}
+    yaw: 0
+    size: {x: 7.5, y: 12}
+  traffic: 3
+  weather: 2
+  timeOfDay: 2
+  difficulty01: 0.989899
+  mapScale: 1.5
