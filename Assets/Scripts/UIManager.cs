@@ -43,7 +43,7 @@ public class UIManager : MonoBehaviour
     MinimapView minimap;
 
     TMP_Text coinChipTxt, timeTxt, scoreTxt, comboTxt, speedTxt, dirTxt, passTxt, boardTxt, objTxt, msgTxt, stopLbl, distTxt, countTxt, fuelPct, hpPct, hintTxt, levelNameTxt;
-    Image lightsIcon, lightsIcon2, radioIcon, speedFill, damageImg, sigLIcon, sigRIcon, arrowImg, timeIcon, fuelIcon, hpIcon;
+    Image lightsIcon, lightsIcon2, radioIcon, speedFill, damageImg, sigLIcon, sigRIcon, hazIcon, arrowImg, timeIcon, fuelIcon, hpIcon;
     UIBar fuelBar, hpBar, timeBar, comboBar, stopBar;
     RectTransform scoreCard, timeCard, msgRt, stopGroup, arrowWrap, comboChip;
     CanvasGroup msgCg, stopCg, hintCg, comboCg, arrowCg;
@@ -179,8 +179,10 @@ public class UIManager : MonoBehaviour
         {
             controls = TouchControls.Create(hud, false);
             controls.onSignal = ToggleSignal;
+            controls.onHazard = ToggleHazard;
             sigLIcon = controls.sigLIcon;
             sigRIcon = controls.sigRIcon;
+            hazIcon = controls.hazIcon;
         }
 
         BuildTop();
@@ -355,8 +357,11 @@ public class UIManager : MonoBehaviour
         var sp = Ui.NewRt("Speedo", hud);
         if (touch)
         {
-            sp.At(0.5f, 0f, 0f, 176f, S, S);
-            sp.localScale = Vector3.one * 0.56f;
+            // mobil: araç önünü kapatmasın diye sol üst bölgeye, küçük (~190 px) ve güvenli alana (hud = SafeArea) bağlı.
+            // Üstteki düğme sırasının (pause...radyo) ve durum kartının (yakıt/can) altına yerleşir; serbest modda durum kartı yok.
+            float top = gm != null && gm.IsFree ? -118f : -232f;
+            sp.At(0f, 1f, 30f, top, S, S);
+            sp.localScale = Vector3.one * 0.5f;
         }
         else
         {
@@ -701,6 +706,7 @@ public class UIManager : MonoBehaviour
             bool l = vl != null && vl.LeftOn, r = vl != null && vl.RightOn;
             if (sigLIcon != null) sigLIcon.color = l && bl ? Theme.Green : Color.white;
             if (sigRIcon != null) sigRIcon.color = r && bl ? Theme.Green : Color.white;
+            if (hazIcon != null) hazIcon.color = vl != null && vl.Signal == 2 ? (bl ? Theme.Red : Theme.Orange) : Color.white;   // açıkken turuncu/kırmızı yanıp söner
             Color lc = vl == null || vl.HeadMode == 0 ? Color.white : (vl.HeadMode == 1 ? Theme.Green : Theme.Blue);
             if (lightsIcon != null) lightsIcon.color = lc;
             if (lightsIcon2 != null) lightsIcon2.color = lc;

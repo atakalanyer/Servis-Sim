@@ -692,6 +692,7 @@ public class MapRuntime : MonoBehaviour
     public void EnterMenuCamera(int shot)
     {
         SetMenuShot(shot);
+        MenuOrbit = false;
         camState = CamState.Menu;
         if (Follow != null) Follow.enabled = false;
         if (Cam != null) { Cam.clearFlags = clearFlags; Cam.nearClipPlane = baseNear; }
@@ -700,6 +701,7 @@ public class MapRuntime : MonoBehaviour
     public void EnterPlayCamera()
     {
         camState = CamState.Play;
+        MenuOrbit = false;
         if (Cam == null) return;
         ApplyCamPreset(GameData.D.camMode);
         SnapFollow();
@@ -836,6 +838,8 @@ public class MapRuntime : MonoBehaviour
 
     // Menü kamerası: engelsiz açıları bir kez tarar; engelsiz yay tam daireyse yavaşça döner,
     // değilse o yay içinde yumuşakça sağa-sola salınır. Karede fizik taraması yapılmaz, yön ani değişmez.
+    /// <summary>Menü kamerasının şehir etrafında yavaşça dönmesine izin verir (yalnızca Serbest Mod ekranı açıkken MenuUI açar).</summary>
+    public bool MenuOrbit;
     int arcShot = -1;
     Vector3 arcCenter;
     bool arcOrbit = true;
@@ -908,12 +912,14 @@ public class MapRuntime : MonoBehaviour
         }
 
         bool manual = menuShot == 2 && GarageManual;
+        // Arka plan sabit: kamera yalnızca Serbest Mod ekranı açıkken (MenuOrbit) ya da garajda (araç vitrini, menuShot 2) döner.
+        bool orbit = MenuOrbit || menuShot == 2;
         if (manual) angle = Mathf.LerpAngle(angle, manualAngle, 1f - Mathf.Exp(-9f * dt));
-        else if (arcOrbit) angle += curSpeed * dt;
+        else if (arcOrbit) { if (orbit) angle += curSpeed * dt; }
         else
         {
             float wantA = arcMid;
-            if (arcAmp > 0.5f)
+            if (orbit && arcAmp > 0.5f)
             {
                 swayPhase += dt * Mathf.Max(0.5f, curSpeed * 0.6f) / Mathf.Max(arcAmp, 8f);
                 wantA = arcMid + Mathf.Sin(swayPhase) * arcAmp;

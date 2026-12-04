@@ -73,6 +73,37 @@ public class TrafficSettings : ScriptableObject
     public float signalGreen = 7f;
     public float signalClear = 2f;
 
+    [Header("Sensörlü uyarlanabilir kavşak ışığı (IntersectionController)")]
+    [Tooltip("Yeşil en az bu kadar sürer (sn); dolmadan bitirilmez.")]
+    public float minGreen = 6f;
+    [Tooltip("Çakışan kolda bekleyen varsa yeşil en çok bu kadar sürer (sn). Giriş olaylarıyla sıfırlanmaz: açlığı önler.")]
+    public float maxGreen = 25f;
+    [Tooltip("Gap-out: aktif yeşil koldan bu kadar sn yeni araç GİRMEZSE (ve çakışan kolda bekleyen varsa, minGreen dolduysa) yeşil biter. Her yeni giriş sayacı sıfırlar; aracın kavşağı geçme süresi değildir.")]
+    public float gapOut = 4f;
+    [Tooltip("Sarı süresi (sn).")]
+    public float yellowTime = 3f;
+    [Tooltip("Hepsi-kırmızı en az bu kadar sürer (sn); ayrıca kavşak sensörlerle boşalana dek çakışan yeşil başlamaz.")]
+    public float allRedMin = 1f;
+    [Tooltip("Çıkış sayılması için araç ARKASININ da geçmesi gereken kavşak kutusu yarıçapı (m). En geniş kesişen yol yarı genişliğinden (bulvar ~9.4 m) büyük olmalı.")]
+    public float intersectionExtent = 10f;
+    [Tooltip("Entry (fiili giriş) sensörü uzunluğu (m): kavşak merkezinden 3 m'den itibaren. Doluluğu YALNIZCA bu sensör kaydeder.")]
+    public float sensorEntryLength = 7f;
+    [Tooltip("Approach (yaklaşma/bekleme) sensörü uzunluğu (m): Entry bölgesinin bittiği yerden başlar. Yalnızca talep bilgisi verir, doluluk kaydetmez.")]
+    public float sensorApproachLength = 46f;
+    [Tooltip("Çıkış sensörü uzunluğu (m): kavşak merkezinden 6 m'den itibaren.")]
+    public float sensorExitLength = 18f;
+    [Tooltip("Kol başına şerit slotu (4 kollu kavşakta 4 x 2 = 8 gelen slot; her slot Approach + Entry + Exit = 24 sensör). NPC'ler tek şerit kullanır; ikinci slot boş kalır.")]
+    public int sensorLanesPerApproach = 2;
+    public float sensorLaneWidth = 3.2f;
+    [Tooltip("Kavşakta bu kadar sn'den uzun kayıtlı kalan NPC için (teşhis) log yazılır; araç ASLA süre/mesafe ile otomatik 'çıkmış' sayılmaz.")]
+    public float occupancyTimeout = 20f;
+    [Tooltip("Kavşağa girmeyi seçmiş ama kutuya girmemiş hareketli araç bu kadar sn'den uzun beklerse kutu dışında sayılır (sn).")]
+    public float pendingCommitTimeout = 6f;
+    [Tooltip("[IntersectionSensor] logları yalnızca oyuncuya bu kadar yakın kavşaklar için (m).")]
+    public float sensorLogRadius = 120f;
+    [Tooltip("Her sensör teması ve araç girişi/çıkışı için ayrıntılı log (çok log üretir).")]
+    public bool sensorVerboseLog = false;
+
     [Header("Fizik")]
     public Vector2 massRange = new Vector2(1100f, 1700f);
     [Tooltip("Çarpışmadan sonra sürücü kontrolü bu süre bırakır (sn).")]

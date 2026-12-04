@@ -78,8 +78,8 @@ public static class Vehicles
         },
         new VehicleSpec
         {
-            id = 1, name = "Ford Transit", short_ = "Transit", tagline = "Hafif ve çevik. İç kamera ile sür.",
-            resource = "Cars/ford-transit-l2h2-okul-tasiti", unlockWins = 10, cabin = true,
+            id = 1, name = "Kestro Tarvo", short_ = "Tarvo", tagline = "Hafif ve çevik. İç kamera ile sür.",
+            resource = "Cars/kestro-tarvo-l2h2-okul-tasiti", unlockWins = 10, cabin = true,
             mass = 2300f, motor = 6200f, maxSpeed = 82f, wheelMode = "tyre", tyreKey = "Rubber_Tire", hubKey = "Metal_Steel_Galv", wheelWidth = 0.21f,
             head = new Vector3(0.78f, 0.82f, 2.77f), tail = new Vector3(0.88f, 1.12f, -2.37f), sigRear = new Vector3(0.88f, 0.86f, -2.37f),
             sigFront = new Vector3(0.9f, 0.62f, 2.72f), rev = new Vector3(0.5f, 0.6f, -2.5f),
@@ -93,8 +93,8 @@ public static class Vehicles
         },
         new VehicleSpec
         {
-            id = 2, name = "VW Crafter", short_ = "Crafter", tagline = "Güçlü motor, geniş iç mekân. İç kamera var.",
-            resource = "Cars/volkswagen-crafter-okul-tasiti", unlockWins = 30, cabin = true,
+            id = 2, name = "Halden Voyo", short_ = "Voyo", tagline = "Güçlü motor, geniş iç mekân. İç kamera var.",
+            resource = "Cars/halden-voyo-okul-tasiti", unlockWins = 30, cabin = true,
             mass = 2600f, motor = 6800f, maxSpeed = 78f, wheelMode = "prefix", prefixKey = "wheel", excludeKey = "bracket", wheelWidth = 0.22f,
             head = new Vector3(0.55f, 0.72f, 2.7f), tail = new Vector3(0.62f, 0.95f, -2.65f), sigRear = new Vector3(0.66f, 0.64f, -2.65f),
             sigFront = new Vector3(0.68f, 0.62f, 2.72f), rev = new Vector3(0.35f, 0.5f, -2.66f),

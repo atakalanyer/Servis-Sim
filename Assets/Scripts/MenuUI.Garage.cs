@@ -120,6 +120,7 @@ public partial class MenuUI
             {
                 if (garageTab == idx) return;
                 CancelPreview();
+                UIAudio.StopHorn();   // uzun melodili korna önizlemesi sekme değişince susar
                 garageTab = idx;
                 garageMove = false;
                 RefreshGarage();

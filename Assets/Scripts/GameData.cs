@@ -279,11 +279,13 @@ public static class GameData
         int g = GfxLevel;
         try
         {
-            float lod = g == 0 ? 0.6f : (g == 1 ? 1f : 1.6f);
+            // Düşük (yeni, en agresif) 0.4; Orta = eski Düşük 0.6; Yüksek 1.6 (değişmedi)
+            float lod = g == 0 ? 0.4f : (g == 1 ? 0.6f : 1.6f);
             if (!Mathf.Approximately(QualitySettings.lodBias, lod)) QualitySettings.lodBias = lod;
-            var af = g == 0 ? AnisotropicFiltering.Disable : AnisotropicFiltering.Enable;
+            var af = g <= 1 ? AnisotropicFiltering.Disable : AnisotropicFiltering.Enable;
             if (QualitySettings.anisotropicFiltering != af) QualitySettings.anisotropicFiltering = af;
-            int fps = g == 0 ? 30 : (g == 1 ? 60 : (Application.isMobilePlatform ? 60 : 120));
+            // Kare sınırı grafik kalitesinden bağımsız: Düşük ve Orta 60 (eskiden Düşük 30'a kilitliyordu), Yüksek mobilde 60, PC'de 120.
+            int fps = g == 2 && !Application.isMobilePlatform ? 120 : 60;
             if (Application.targetFrameRate != fps) Application.targetFrameRate = fps;
         }
         catch (System.Exception e) { Debug.LogWarning("Kalite ayarı uygulanamadı: " + e.Message); }
@@ -305,10 +307,11 @@ public static class GameData
             {
                 var data = cams[i].GetComponent(t);
                 if (data == null) continue;
-                SetProp(data, "renderShadows", g > 0);
+                // Düşük ve Orta (eski Düşük): gölge ve post-process kapalı; yalnızca Yüksek açık
+                SetProp(data, "renderShadows", g >= 2);
                 // MSAA URP asset'ten gelir; FXAA/SMAA görüntüyü yumuşatıp bulanıklaştırdığı için asset varken kapalı
-                SetProp(data, "antialiasing", pipelineOk ? 0 : (g == 0 ? 0 : (g == 1 ? 1 : 2)));
-                SetProp(data, "renderPostProcessing", g > 0);
+                SetProp(data, "antialiasing", pipelineOk ? 0 : (g >= 2 ? 2 : 0));
+                SetProp(data, "renderPostProcessing", g >= 2);
             }
         }
         catch (System.Exception e) { Debug.LogWarning("Kamera kalite ayarı uygulanamadı: " + e.Message); }
@@ -316,9 +319,12 @@ public static class GameData
 
     /// <summary>
     /// Netlik: URP asset'inin render ölçeği ve MSAA'sı (asset'i değiştirmez/yeniden atamaz, sadece değerlerini ayarlar).
-    /// Düşük: 1x, MSAA yok. Orta: 1x + MSAA 2x. Yüksek: bilgisayarda 1.25x süper örnekleme + MSAA 4x.
+    /// Düşük (yeni): mobilde 0.65x, bilgisayarda 0.85x, MSAA yok, mobilde HDR kapalı. Orta (eski Düşük): mobilde 0.8x, bilgisayarda 1x, MSAA yok.
+    /// Yüksek: bilgisayarda 1.25x süper örnekleme + MSAA 4x (değişmedi).
     /// Mobilde ekran 1080p'den büyükse render ölçeği kısa kenar 1080 piksel olacak şekilde sınırlanır (hem net hem akıcı).
     /// </summary>
+    static bool? hdrOrig;
+
     static bool ApplyPipeline(int g)
     {
         try
@@ -326,7 +332,14 @@ public static class GameData
             var urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
             if (urp == null) return false;
             bool mob = Application.isMobilePlatform;
-            float rs = g == 0 ? (mob ? 0.8f : 1f) : (g == 1 ? 1f : (mob ? 1f : 1.25f));
+            float rs = g == 0 ? (mob ? 0.65f : 0.85f) : (g == 1 ? (mob ? 0.8f : 1f) : (mob ? 1f : 1.25f));
+            // HDR ara belleği mobil GPU'da pahalı: Düşük/Orta'da (post-process kapalıyken) kapatılır, Yüksek'te asset'in kendi değerine döner
+            if (mob)
+            {
+                if (hdrOrig == null) hdrOrig = urp.supportsHDR;
+                bool hdr = g >= 2 && hdrOrig.Value;
+                if (urp.supportsHDR != hdr) urp.supportsHDR = hdr;
+            }
             if (mob)
             {
                 float shortSide = Mathf.Max(1f, Mathf.Min(Screen.width, Screen.height));
@@ -335,7 +348,7 @@ public static class GameData
             if (mob) rs *= ScaleMul;
             rs = Mathf.Clamp(rs, 0.5f, 1.5f);
             if (!Mathf.Approximately(urp.renderScale, rs)) urp.renderScale = rs;
-            int ms = g == 0 ? 1 : (g == 1 ? 2 : 4);
+            int ms = g <= 1 ? 1 : 4;
             if (urp.msaaSampleCount != ms) urp.msaaSampleCount = ms;
             return true;
         }
@@ -347,8 +360,9 @@ public static class GameData
 
     class AutoQuality : MonoBehaviour
     {
-        float acc, since, cool;
-        int frames;
+        float acc, since, cool, lastRaiseT = -999f, ceilT = -999f;
+        float ceil = 1f;
+        int frames, goodWindows;
 
         void Update()
         {
@@ -359,8 +373,28 @@ public static class GameData
             float fps = frames / Mathf.Max(0.001f, acc);
             since = 0f; acc = 0f; frames = 0;
             if (cool > 0f) { cool -= 3f; return; }
-            if (fps < 42f && ScaleMul > 0.66f) { ScaleMul = Mathf.Max(0.65f, ScaleMul - 0.1f); ApplyPipeline(GfxLevel); cool = 3f; }
-            else if (fps > 57f && ScaleMul < 0.99f) { ScaleMul = Mathf.Min(1f, ScaleMul + 0.05f); ApplyPipeline(GfxLevel); cool = 6f; }
+            float now = Time.unscaledTime;
+            if (now - ceilT > 180f) ceil = 1f;
+            // Render ölçeği her değişiminde ara bellekler yeniden oluşur (kare takılması): düşürme hızlı, yükseltme yavaş ve
+            // "yükselt-düşür" salınımına karşı tavanlı (yükseltme hemen geri düşürülürse o seviye 3 dk denenmez).
+            if (fps < 42f)
+            {
+                goodWindows = 0;
+                if (ScaleMul > 0.66f)
+                {
+                    ScaleMul = Mathf.Max(0.65f, ScaleMul - 0.1f); ApplyPipeline(GfxLevel); cool = 3f;
+                    if (now - lastRaiseT < 45f) { ceil = ScaleMul; ceilT = now; }
+                }
+            }
+            else if (fps > 57f && ScaleMul < Mathf.Min(0.99f, ceil - 0.001f))
+            {
+                if (++goodWindows >= 4)
+                {
+                    goodWindows = 0;
+                    ScaleMul = Mathf.Min(Mathf.Min(1f, ceil), ScaleMul + 0.1f); ApplyPipeline(GfxLevel); cool = 9f; lastRaiseT = now;
+                }
+            }
+            else goodWindows = 0;
         }
     }
 

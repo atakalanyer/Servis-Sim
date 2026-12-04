@@ -11,9 +11,67 @@ public partial class MenuUI
     readonly List<Image> ctrlSel = new List<Image>();
     float ctrlRebuildAt = -1f;
 
-    void BuildControls(RectTransform p)
+    // Tasarım alanı: tüm öğeler 1920 birim genişlik x ~1060 birim yükseklikte, sol/sağ/üst köşelere mutlak koordinatla yerleştirilmiş.
+    // Tuval 1920x1080 / match 0.5 olduğundan 20:9 gibi geniş telefonlarda mantıksal yükseklik ~966'ya düşer (alt kısım ekran dışında kalıyordu);
+    // ekran ayrıca güvenli alanı (çentik / köşeler) hiç hesaba katmıyordu. Çözüm: başlık sabit, geri kalan tasarım alanı güvenli alana oturan
+    // bir kaydırma alanında; dar ekranda tasarım genişliğe göre (en çok 0,5'e kadar) ölçeklenir, sığıyorsa kaydırma kapalı kalır (masaüstü aynı).
+    const float CtrlDesignW = 1920f, CtrlDesignH = 1060f, CtrlHeaderH = 130f;
+
+    void BuildControls(RectTransform page)
     {
-        Header(p, "KONTROLLER", false);
+        float cs = Mathf.Sqrt((Screen.width / 1920f) * (Screen.height / 1080f));     // CanvasScaler: 1920x1080, match 0.5
+        if (cs <= 0.001f) cs = 1f;
+        float W = Screen.width / cs, H = Screen.height / cs;
+        Rect sa = Screen.safeArea;
+        float insL = 0f, insR = 0f, insT = 0f, insB = 0f;
+        if (Screen.width > 0 && Screen.height > 0 && sa.width > 1f && sa.height > 1f)
+        {
+            insL = sa.xMin / cs; insR = (Screen.width - sa.xMax) / cs; insT = (Screen.height - sa.yMax) / cs; insB = sa.yMin / cs;
+        }
+
+        var safe = Ui.NewRt("Safe", page);
+        safe.anchorMin = Vector2.zero; safe.anchorMax = Vector2.one;
+        safe.offsetMin = new Vector2(insL, insB); safe.offsetMax = new Vector2(-insR, -insT);
+        float availW = Mathf.Max(100f, W - insL - insR), availH = Mathf.Max(100f, H - insT - insB);
+
+        Header(safe, "KONTROLLER", false);
+
+        float sk = Mathf.Clamp(availW / CtrlDesignW, 0.5f, 1f);
+        float viewH = Mathf.Max(100f, availH - CtrlHeaderH);
+        float contentH = (CtrlDesignH - CtrlHeaderH) * sk;
+
+        var vp = Ui.NewRt("CtrlView", safe);
+        vp.anchorMin = Vector2.zero; vp.anchorMax = Vector2.one;
+        vp.offsetMin = Vector2.zero; vp.offsetMax = new Vector2(0f, -CtrlHeaderH);
+        vp.gameObject.AddComponent<RectMask2D>();
+        var hit = vp.gameObject.AddComponent<Image>();
+        hit.color = new Color(0f, 0f, 0f, 0f);
+        hit.raycastTarget = true;
+
+        var content = Ui.NewRt("CtrlContent", vp);
+        content.anchorMin = new Vector2(0f, 1f); content.anchorMax = new Vector2(1f, 1f);
+        content.pivot = new Vector2(0.5f, 1f);
+        content.anchoredPosition = Vector2.zero;
+        content.sizeDelta = new Vector2(0f, contentH);
+
+        var design = Ui.NewRt("CtrlDesign", content);
+        design.anchorMin = design.anchorMax = new Vector2(0f, 1f);
+        design.pivot = new Vector2(0f, 1f);
+        design.sizeDelta = new Vector2(availW / sk, CtrlDesignH);                  // sk = 1 iken genişlik tuvale eşit: sağa çapalılar sağda kalır
+        design.localScale = new Vector3(sk, sk, 1f);
+        design.anchoredPosition = new Vector2(0f, CtrlHeaderH * sk);               // orijinal y koordinatları (sayfa üstünden) korunur
+
+        var sr = vp.gameObject.AddComponent<ScrollRect>();
+        sr.viewport = vp;
+        sr.content = content;
+        sr.horizontal = false;
+        sr.vertical = contentH > viewH + 1f;
+        sr.movementType = ScrollRect.MovementType.Elastic;
+        sr.scrollSensitivity = 45f;
+        sr.inertia = true;
+        sr.decelerationRate = 0.12f;
+
+        var p = design;
         var d = GameData.D;
         ctrlSel.Clear();
 

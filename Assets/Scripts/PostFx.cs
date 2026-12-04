@@ -4,7 +4,7 @@ using UnityEngine.Rendering.Universal;
 
 /// <summary>
 /// Kodla kurulan URP post-process (Volume): bloom, ACES tonemap, renk/kontrast, vinyet.
-/// Grafik kalitesi DÜŞÜK iken kapalıdır; ORTA'da hafif, YÜKSEK'te tam etkilidir. Proje dosyalarını değiştirmez.
+/// Grafik kalitesi DÜŞÜK ve ORTA iken kapalıdır; yalnızca YÜKSEK'te etkilidir. Proje dosyalarını değiştirmez.
 /// </summary>
 public static class PostFx
 {
@@ -68,12 +68,14 @@ public static class PostFx
         }
     }
 
-    /// <summary>0 düşük (kapalı), 1 orta (hafif), 2 yüksek (tam).</summary>
+    /// <summary>0 düşük ve 1 orta (kapalı; Orta = eski Düşük), 2 yüksek (tam).</summary>
     public static void Apply(int level)
     {
         if (vol == null) return;
-        vol.weight = level <= 0 ? 0f : (level == 1 ? 0.55f : 1f);
-        if (bloom != null) bloom.active = level >= 1;
-        if (vignette != null) vignette.active = level >= 1;
+        bool on = level >= 2;
+        vol.weight = on ? 1f : 0f;
+        if (vol.enabled != on) vol.enabled = on;
+        if (bloom != null) bloom.active = on;
+        if (vignette != null) vignette.active = on;
     }
 }

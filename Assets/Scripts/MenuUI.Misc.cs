@@ -9,10 +9,10 @@ public partial class MenuUI
     /// <summary>Hakkında ekranındaki ekip listesi. İsimleri kendi ekibine göre değiştir.</summary>
     public static readonly string[][] Team =
     {
-        new[] { "Harita ve Sahne", "Ekip arkadaşı" },
-        new[] { "Araç Modeli ve Sürüş", "Ekip arkadaşı" },
-        new[] { "Ses ve Müzik", "Ekip arkadaşı" },
-        new[] { "Arayüz (UI / UX)", "Sen" }
+        new[] { "Harita ve Sahne", "Salih DİNÇ" },
+        new[] { "Araç Modeli ve Sürüş", "Ata KALANYER" },
+        new[] { "Ses ve Müzik", "Enes BACAĞIKIRIK" },
+        new[] { "Arayüz (UI / UX)", "Ömer Faruk GURUR" }
     };
 
     bool settingsDirty;
@@ -239,19 +239,19 @@ public partial class MenuUI
         bus.GetComponent<RectTransform>().At(0.5f, 1f, 0f, -20f, 420f, 210f);
         var t1 = Ui.Txt(c, "SERVİS SİMÜLATÖR", 72, Theme.Yellow, TextAlignmentOptions.Center, true);
         t1.rectTransform.At(0.5f, 1f, 0f, -240f, 1200f, 96f);
-        var t2 = Ui.Txt(c, GameConfig.Group + "  •  Bilgisayar Programcılığı Dönem Projesi", 32, Theme.Dim, TextAlignmentOptions.Center, true);
-        t2.rectTransform.At(0.5f, 1f, 0f, -340f, 1200f, 44f);
-
         var sep = Ui.Divider(c, 1100f);
-        sep.rectTransform.At(0.5f, 1f, 0f, -405f, 1100f, 2f);
+        sep.rectTransform.At(0.5f, 1f, 0f, -370f, 1100f, 2f);
 
         for (int i = 0; i < Team.Length; i++)
         {
-            float y = -440f - i * 74f;
+            float y = -410f - i * 84f;
+            // unvan solda, isim aynı satırda sağda (ortak font/boyut); uzun metin otomatik küçülür, taşmaz
             var role = Ui.Txt(c, Team[i][0], 36, Theme.Teal, TextAlignmentOptions.MidlineLeft, true);
-            role.rectTransform.At(0f, 1f, 130f, y, 560f, 56f);
+            role.rectTransform.At(0f, 1f, 130f, y, 540f, 56f);
+            role.enableAutoSizing = true; role.fontSizeMin = 24f; role.fontSizeMax = 36f;
             var who = Ui.Txt(c, Team[i][1], 36, Color.white, TextAlignmentOptions.MidlineRight, true);
-            who.rectTransform.At(1f, 1f, -130f, y, 560f, 56f);
+            who.rectTransform.At(1f, 1f, -130f, y, 580f, 56f);
+            who.enableAutoSizing = true; who.fontSizeMin = 24f; who.fontSizeMax = 36f;
         }
 
         var tech = Ui.Txt(c, "Unity 6 • C# • URP     " + GameConfig.Version, 28, Theme.Dim, TextAlignmentOptions.Center, true);

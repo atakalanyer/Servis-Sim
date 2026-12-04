@@ -43,7 +43,7 @@ public class UIAudio : MonoBehaviour
     static AudioClip carHornClip;
     static bool carHornTried;
     AudioSource hornSrc;
-    float hornStopAt;
+    float hornStopAt, hornPrevVol = 0.9f;
 
     /// <summary>Aracın gerçek korna sesi (Resources/Bus/Horn); dosya yoksa kodla üretilen korna çalar. Kısa süre çalıp durur.</summary>
     public static void CarHorn() { CarHorn(-1); }
@@ -54,6 +54,14 @@ public class UIAudio : MonoBehaviour
         Ensure();
         if (idx < 0) idx = GameData.D.horn;
         var clip = HornSynth.Get(idx);
+        bool classic = false;
+        if (clip == null && idx == 0)
+        {
+            // Klasik korna: oyunda VehicleSound bu klibi (Resources/Bus/Horn) çalar; önizleme de aynısını çalmalı (kodla üretilen UI kornası değil).
+            if (!carHornTried) { carHornTried = true; carHornClip = Resources.Load<AudioClip>(VehicleSound.HornPath); }
+            clip = carHornClip;
+            classic = clip != null;
+        }
         if (clip == null) { Horn(); return; }
         if (inst.hornSrc == null)
         {
@@ -64,9 +72,11 @@ public class UIAudio : MonoBehaviour
         }
         inst.hornSrc.Stop();
         inst.hornSrc.clip = clip;
-        inst.hornSrc.volume = Mathf.Clamp01(GameData.D.sfx) * HornSynth.Gain(idx);
+        inst.hornPrevVol = classic ? Mathf.Clamp01(GameData.D.sfx) : Mathf.Clamp01(GameData.D.sfx) * HornSynth.Gain(idx);   // klasik: oyundakiyle aynı (sfx)
+        inst.hornSrc.volume = inst.hornPrevVol;
         inst.hornSrc.Play();
-        inst.hornStopAt = Time.unscaledTime + Mathf.Min(clip.length, 4f);   // önizleme en çok 4 sn
+        // Melodili (OneShot) kornalar önizlemede sonuna kadar çalar; diğerleri en çok 4 sn (oyunda basılı tutulduğu kadar çalarlar)
+        inst.hornStopAt = Time.unscaledTime + (HornSynth.PreviewFull(idx) ? clip.length : Mathf.Min(clip.length, 4f));
     }
 
     /// <summary>Önizleme kornasını hemen susturur.</summary>
@@ -78,7 +88,7 @@ public class UIAudio : MonoBehaviour
         {
             float left = hornStopAt - Time.unscaledTime;
             if (left <= 0f) hornSrc.Stop();
-            else if (left < 0.15f) hornSrc.volume = Mathf.Clamp01(GameData.D.sfx) * 0.9f * (left / 0.15f);
+            else if (left < 0.15f) hornSrc.volume = hornPrevVol * (left / 0.15f);
         }
     }
     public static void Blink() { Play(c => c.blinker, 0.5f); }

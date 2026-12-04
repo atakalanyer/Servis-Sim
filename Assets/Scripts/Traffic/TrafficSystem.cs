@@ -29,6 +29,19 @@ public class TrafficSystem : MonoBehaviour
     float nextRecycle;
     int targetCount;
 
+    // ---- NPC katmanı: yalnızca NPC-NPC fiziksel çarpışması kapatılır (oyuncu, yol ve çevre ile çarpışma aynen sürer)
+    public const int NpcLayer = 31;
+    bool npcLayerOn, ignoreSet, prevIgnore;
+
+    // ---- kamera görünürlüğü (kare başına bir kez frustum hesaplanır)
+    readonly Plane[] frustum = new Plane[6];
+    Camera frustumCam;
+    int frustumFrame = -1;
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    int devRecycled, devRecycledTerminal, devDeferredSeen, devOccluded, devSpawnFail;
+#endif
+
     // ---- oyuncu / rota merkezli doğma verisi (level başına)
     struct Sample { public Vector3 pos; public int a, b; public float t, routeDist, routeS, stopDist; }
     readonly List<Sample> samples = new List<Sample>();
@@ -44,21 +57,108 @@ public class TrafficSystem : MonoBehaviour
     static string cachedScene = null;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { I = null; cachedGraph = null; cachedScene = null; }
+    static void ResetStatics() { I = null; cachedGraph = null; cachedScene = null; IntersectionController.ResetStatics(); }
 
     public float Rng() { return (float)rng.NextDouble(); }
 
-    /// <summary>Kavşak sinyali: node'a bu yönden gelen araç için kırmızı mı? (3+ yollu kavşaklarda iki eksen dönüşümlü yeşil)</summary>
+    // ================================================================== trafik ışıkları: sensörlü, uyarlanabilir (bkz. IntersectionController)
+    // Her kavşağın kendi denetleyicisi vardır (ortak zamanlayıcı yok). Eski sabit 6-1-6-1 döngü ve konum tabanlı doluluk (TickLights/CountOcc/MaxClearHold)
+    // kaldırıldı: yerine sensörlerle kayıt edilen doluluk, gap-out / min / max yeşil ve sarı + hepsi-kırmızı geçişi var.
+    public static bool LightsEnabled = true;
+    public const float StopLine = 12f;                  // araç merkezinin kavşak düğümünden durma mesafesi (m); araç burnu kutunun dışında kalır
+    public const float BoxRadius = 9f;                  // bu mesafenin içi "kavşağın içi" sayılır (durma çizgisini geçmiş araç durmaz, çıkar)
+    public const float EntryCenter = StopLine - 3f;     // araç merkezi bu mesafeden içeri girince "kavşağa girdi" sayılır (araçtaki "inside" eşiğiyle aynı)
+
+    IntersectionController[] ctls;
+    readonly List<IntersectionController> ctlList = new List<IntersectionController>();
+    Transform sensorRoot;
+
+    /// <summary>Tüm NPC araçlar (salt okunur kullanım).</summary>
+    public IList<TrafficVehicle> Vehicles { get { return vehicles; } }
+    public Vector3 PlayerPosition() { return PlayerPos(); }
+
+    /// <summary>Kavşak = 3+ komşulu düğüm. Eksen: kollardan z eksenine en yakın olanı "dikey" ana eksen; ona ±45° içindeki kollar dikey, kalanlar yatay.
+    /// Her eksende en az 2 kol (karşılıklı geçiş) yoksa kavşak ışıksız bırakılır (T'nin sapı düz devam edemez; çakışan trafik yok).</summary>
+    void BuildLights()
+    {
+        ctls = new IntersectionController[graph.nodes.Count];
+        ctlList.Clear();
+        var rootGo = new GameObject("IntersectionSensors");
+        rootGo.transform.SetParent(transform, false);
+        sensorRoot = rootGo.transform;
+        int total = 0, sensors = 0;
+        var dirs = new List<Vector3>();
+        for (int n = 0; n < graph.nodes.Count; n++)
+        {
+            var nd = graph.nodes[n];
+            if (nd.nbr.Count < 3) continue;
+            total++;
+            dirs.Clear();
+            Vector3 axis = Vector3.forward; float bestZ = -1f;
+            for (int k = 0; k < nd.nbr.Count; k++)
+            {
+                Vector3 d = Flat(graph.nodes[nd.nbr[k]].pos - nd.pos);
+                if (d.sqrMagnitude < 0.01f) continue;
+                d.Normalize();
+                dirs.Add(d);
+                if (Mathf.Abs(d.z) > bestZ + 1e-4f) { bestZ = Mathf.Abs(d.z); axis = d; }
+            }
+            int vArms = 0, hArms = 0;
+            for (int k = 0; k < dirs.Count; k++) { if (OnAxis(axis, dirs[k])) vArms++; else hArms++; }
+            if (vArms < 2 || hArms < 2) continue;          // belirsiz / geçişsiz: ışık yok (güvenli)
+            var c = new IntersectionController(this, st, n, nd.pos, axis, dirs, sensorRoot);
+            ctls[n] = c; ctlList.Add(c); sensors += c.SensorCount;
+        }
+        Debug.Log("[IntersectionSensor] sensörlü uyarlanabilir ışık: " + ctlList.Count + " ışıklı kavşak / " + total + " kavşak, " + sensors + " sensör (min " + st.minGreen.ToString("F0") +
+                  " s, max " + st.maxGreen.ToString("F0") + " s, gap-out " + st.gapOut.ToString("F1") + " s, sarı " + st.yellowTime.ToString("F1") + " s, allRed >= " + st.allRedMin.ToString("F1") + " s).");
+    }
+
+    public static bool OnAxis(Vector3 axis, Vector3 dir) { return Mathf.Abs(Vector3.Dot(axis, dir)) >= 0.7071f; }
+
+    public bool IsControlled(int node)
+    {
+        return LightsEnabled && ctls != null && node >= 0 && node < ctls.Length && ctls[node] != null;
+    }
+
+    /// <summary>node'a <paramref name="dir"/> (hareket yönü, düz, normalize) ile gelen araç için ışık kırmızı mı? (sarı da "dur" sayılır; duramayan araç mevcut committed mantığıyla geçer)</summary>
+    public bool LightRed(int node, Vector3 dir)
+    {
+        if (!IsControlled(node)) return false;
+        var c = ctls[node];
+        return !c.IsGreenFor(OnAxis(c.Axis, dir) ? 0 : 1);
+    }
+
+    /// <summary>Eski çağrı noktası: yeni denetleyiciye yönlenir.</summary>
     public bool SignalRed(int node, Vector3 dir)
     {
-        if (!st.useSignals || graph == null || !graph.nodes[node].signal) return false;
-        float G = st.signalGreen, C = st.signalClear;
-        float cycle = 2f * (G + C);
-        float t = Mathf.Repeat(Time.time + node * 3.7f, cycle);
-        int axis = Mathf.Abs(dir.x) > Mathf.Abs(dir.z) ? 0 : 1;
-        bool green = axis == 0 ? t < G : (t >= G + C && t < 2f * G + C);
-        return !green;
+        dir.y = 0f;
+        if (dir.sqrMagnitude < 0.0001f) return false;
+        return LightRed(node, dir.normalized);
     }
+
+    void TickLights(float dt)
+    {
+        if (!LightsEnabled) return;
+        for (int i = 0; i < ctlList.Count; i++) ctlList[i].Tick(dt);
+    }
+
+    /// <summary>Araç (yeniden) doğduktan sonra: kavşak kutusunun içine düştüyse giriş sensörü olayı üretmeyeceği için doğrudan kaydedilir.</summary>
+    void NotifyPlaced(TrafficVehicle v)
+    {
+        if (ctls == null || v == null) return;
+        int a = v.FromNode, b = v.ToNode;
+        if (a >= 0 && a < ctls.Length && ctls[a] != null) ctls[a].RegisterIfInside(v);
+        if (b != a && b >= 0 && b < ctls.Length && ctls[b] != null) ctls[b].RegisterIfInside(v);
+    }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    /// <summary>Kavşağın durum özeti (teşhis).</summary>
+    public string DiagNode(int n)
+    {
+        if (ctls == null || n < 0 || n >= ctls.Length || ctls[n] == null) return "ışıksız";
+        return ctls[n].Describe();
+    }
+#endif
 
     // ------------------------------------------------------------------ yaşam döngüsü
     /// <summary>Görev başlarken çağrılır. Görev haritasında değilse hiçbir şey yapmaz.</summary>
@@ -87,6 +187,7 @@ public class TrafficSystem : MonoBehaviour
     {
         st = TrafficSettings.Get();
         rng = new System.Random(level * 7919 + 13);
+        SetupNpcLayer();
         prefabs = Resources.LoadAll<GameObject>("Traffic/Cars");
         if (prefabs == null || prefabs.Length == 0)
         {
@@ -108,10 +209,100 @@ public class TrafficSystem : MonoBehaviour
         var d = Missions.Get(level);
         targetCount = st.CountFor(d != null ? d.traffic : TrafficDensity.Low);
         BuildLevelData(d);
+        BuildLights();
         Vector3 p0 = PlayerPos();
         playerS = ProjectOnRoute(p0, out _);
         SpawnAll();
         Debug.Log("[Traffic] " + vehicles.Count + "/" + targetCount + " NPC araç doğdu (oyuncu merkezli, " + samples.Count + " aday nokta).");
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        Debug.Log(DiagNpcLayerSummary(true));
+#endif
+    }
+
+    /// <summary>
+    /// NPC katmanını (31) doğrulayıp etkinleştirir. Doğrulama: katman 31, diğer hiçbir katmanla çarpışmayı kapatmamış olmalı
+    /// ve sahnede 31. katmanı kullanan başka collider olmamalı. Doğrulanamazsa katman kullanılmaz (eski davranış: NPC'ler fiziksel çarpışır).
+    /// Ayar yalnızca çalışma zamanında yapılır; ProjectSettings'e dokunulmaz, sistem yok edilince eski değer geri yazılır.
+    /// </summary>
+    void SetupNpcLayer()
+    {
+        npcLayerOn = false;
+        for (int l = 0; l < 31; l++)
+        {
+            if (Physics.GetIgnoreLayerCollision(NpcLayer, l))
+            {
+                Debug.LogWarning("[Traffic] NPC katmanı kullanılmadı: katman 31 ile " + l + " arasındaki çarpışma zaten kapalı (çarpışma matrisi).");
+                return;
+            }
+        }
+        var cols = FindObjectsByType<Collider>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        int used = 0;
+        for (int i = 0; i < cols.Length; i++) if (cols[i] != null && cols[i].gameObject.layer == NpcLayer) used++;
+        if (used > 0)
+        {
+            Debug.LogWarning("[Traffic] NPC katmanı kullanılmadı: sahnede katman 31'i kullanan " + used + " collider var.");
+            return;
+        }
+        prevIgnore = Physics.GetIgnoreLayerCollision(NpcLayer, NpcLayer);
+        Physics.IgnoreLayerCollision(NpcLayer, NpcLayer, true);
+        ignoreSet = true;
+        npcLayerOn = true;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        Debug.Log("[Traffic] NPC katmanı 31 etkin: (31,31) çarpışma kapalı=" + Physics.GetIgnoreLayerCollision(NpcLayer, NpcLayer) + ", (31,0) çarpışma kapalı=" + Physics.GetIgnoreLayerCollision(NpcLayer, 0) + ", " + cols.Length + " collider tarandı; ön tarama: katman 31'i kullanan collider yok (NPC'ler bu noktada henüz doğmadı; atama CreateVehicle'da yapılır, doğrulama: aşağıdaki [Traffic] NPC katman doğrulaması).");
+#endif
+    }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    /// <summary>Teşhis: NPC katman doğrulaması. İşlenen araç, 31. katmandaki ve dışında kalan collider sayısı; sample=true ise örnek araç hiyerarşisi (her Transform: katman + collider türleri).</summary>
+    string DiagNpcLayerSummary(bool sample)
+    {
+        int veh = 0, assigned = 0, outside = 0;
+        var list = new List<Collider>();
+        string firstOutside = null;
+        for (int i = 0; i < vehicles.Count; i++)
+        {
+            var v = vehicles[i];
+            if (v == null) continue;
+            veh++;
+            v.GetComponentsInChildren(true, list);
+            for (int k = 0; k < list.Count; k++)
+            {
+                var c = list[k];
+                if (c.gameObject.layer == NpcLayer) assigned++;
+                else { outside++; if (firstOutside == null) firstOutside = v.name + "/" + c.name + " layer=" + c.gameObject.layer; }
+            }
+        }
+        var sb = new System.Text.StringBuilder();
+        sb.Append("[Traffic] NPC katman doğrulaması: işlenen araç=").Append(veh).Append(", katman 31'deki collider=").Append(assigned).Append(", katman 31 DIŞINDA kalan=").Append(outside)
+          .Append(", npcLayerOn=").Append(npcLayerOn).Append(", (31,31) çarpışma kapalı=").Append(Physics.GetIgnoreLayerCollision(NpcLayer, NpcLayer))
+          .Append(outside > 0 ? " | İLK DIŞARIDA: " + firstOutside : "");
+        if (sample)
+        {
+            TrafficVehicle first = null;
+            for (int i = 0; i < vehicles.Count && first == null; i++) first = vehicles[i];
+            if (first != null)
+            {
+                sb.Append("\n  örnek hiyerarşi ").Append(first.name).Append(":");
+                var trs = first.GetComponentsInChildren<Transform>(true);
+                int shown = 0;
+                for (int i = 0; i < trs.Length && shown < 24; i++)
+                {
+                    var cs = trs[i].GetComponents<Collider>();
+                    if (cs.Length == 0 && trs[i] != first.transform) continue;      // yalnızca kök ve collider taşıyan Transform'lar
+                    shown++;
+                    sb.Append("\n    ").Append(trs[i] == first.transform ? "(kök) " : "").Append(trs[i].name).Append(" layer=").Append(trs[i].gameObject.layer);
+                    for (int k = 0; k < cs.Length; k++) sb.Append(" [").Append(cs[k].GetType().Name).Append(cs[k].isTrigger ? " trigger" : "").Append("]");
+                }
+            }
+        }
+        return sb.ToString();
+    }
+#endif
+
+    static void SetLayerRecursive(Transform t, int layer)
+    {
+        t.gameObject.layer = layer;
+        for (int i = 0; i < t.childCount; i++) SetLayerRecursive(t.GetChild(i), layer);
     }
 
     static IEnumerable<IList<Vector3>> CollectPaths()
@@ -268,7 +459,7 @@ public class TrafficSystem : MonoBehaviour
     {
         Vector3 q = v.Position;
         float d = new Vector2(q.x - pp.x, q.z - pp.z).magnitude;
-        v.SetFar(d > st.farDistance && !Visible(q));
+        v.SetFar(d > st.farDistance && !IsSeen(v));
     }
 
     TrafficVehicle CreateVehicle()
@@ -277,6 +468,7 @@ public class TrafficSystem : MonoBehaviour
         var go = Instantiate(prefab, transform);
         go.name = "NPC_" + prefab.name + "_" + vehicles.Count;
         go.SetActive(true);
+        if (npcLayerOn) SetLayerRecursive(go.transform, NpcLayer);
         var rb = go.GetComponent<Rigidbody>();
         if (rb == null) rb = go.AddComponent<Rigidbody>();
         var v = go.GetComponent<TrafficVehicle>();
@@ -322,6 +514,8 @@ public class TrafficSystem : MonoBehaviour
             cand.Add(i); candW.Add(total);
         }
         if (cand.Count == 0) return false;
+        v.SaveState();            // başarısız denemelerde araç denenen son adayda (belki görünür) kalmasın
+        bool placedAny = false;
         float popD2 = st.popInDistance * st.popInDistance;
         for (int k = 0; k < 24; k++)
         {
@@ -337,6 +531,7 @@ public class TrafficSystem : MonoBehaviour
             }
             if (TooCloseToOthers(p, v)) continue;
             bool ok;
+            placedAny = true;
             if (rng.NextDouble() < 0.5) ok = v.Place(s.a, s.b, s.t);
             else ok = v.Place(s.b, s.a, 1f - s.t);                        // karşı yönden gelen trafik
             if (!ok) continue;
@@ -344,9 +539,101 @@ public class TrafficSystem : MonoBehaviour
             if (!v.AreaFree()) continue;
             // yerleşen araç (şerit kayması dahil) görünür bölgeye girdiyse geri al
             if (!initial && Visible(v.Position) && Flat(v.Position - pp).sqrMagnitude < popD2) continue;
+            NotifyPlaced(v);       // kavşak kutusunun içine doğduysa doluluk kaydı (giriş sensörü olayı üretmez)
             return true;
         }
+        if (placedAny) v.RestoreState();
         return false;
+    }
+
+    /// <summary>
+    /// Araç oyuncu kamerasında görünüyor mu? Güvenli taraf: şüphede "görünüyor" döner (araç yeniden doğurulmaz).
+    /// Araç sınırları (bounds) kameranın görüş hacmiyle test edilir (+2 m pay); kameraya çok yakın araç, eski nokta testi
+    /// ve iç kamerada (yan aynalar) oyuncunun yakını da görünür sayılır. Mesafe tek başına görünürlüğü kaldırmaz.
+    /// </summary>
+    public bool IsSeen(TrafficVehicle v)
+    {
+        if (v == null) return false;
+        var cam = MapRuntime.I != null && MapRuntime.I.Cam != null ? MapRuntime.I.Cam : Camera.main;
+        if (cam == null) return true;                                   // kamera bilinmiyor: asla yeniden doğurma
+        if (frustumFrame != Time.frameCount || frustumCam != cam)
+        {
+            GeometryUtility.CalculateFrustumPlanes(cam, frustum);
+            frustumCam = cam; frustumFrame = Time.frameCount;
+        }
+        Bounds b = v.WorldBounds;
+        b.Expand(4f);
+        if (GeometryUtility.TestPlanesAABB(frustum, b)) return true;
+        Vector3 cp = cam.transform.position;
+        Vector3 off = b.center - cp;
+        if (off.sqrMagnitude < 15f * 15f) return true;                  // kameranın hemen yanında
+        if (Visible(v.Position) && off.sqrMagnitude < cam.farClipPlane * cam.farClipPlane) return true;   // eski nokta testi (ek güvence; far clip ötesi çizilmez)
+        var m = MapRuntime.I;
+        if (m != null && m.CabinCameraActive && m.Car != null)          // iç kamera: yan aynalar arkayı gösterir
+        {
+            Vector3 po = v.Position - m.Car.position; po.y = 0f;
+            if (po.sqrMagnitude < 120f * 120f) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Yeniden doğurma kararı için görünürlük: <see cref="IsSeen"/> + bina/arazi perdelemesi. Kamera görüş hacmi şehirde binaların
+    /// arkasını da kapsadığı için sıkışmış araç "görünüyor" sayılıp sonsuza dek kalıyordu. Burada araç, kameradan sınır kutusunun
+    /// 9 noktasının (merkez + 8 köşe) HEPSİNE giden ışın statik bir perde (arazi ya da >=5 m yüksekliğinde render edilen statik collider)
+    /// tarafından kesiliyorsa gizli sayılır. Şüphede (kameraya 30 m'den yakın, iç kamera 120 m yan ayna bölgesi, tek nokta bile açık) görünür kalır.
+    /// </summary>
+    bool IsSeenForRecycle(TrafficVehicle v)
+    {
+        if (!IsSeen(v)) return false;
+        var m = MapRuntime.I;
+        if (m != null && m.CabinCameraActive && m.Car != null)
+        {
+            Vector3 po = v.Position - m.Car.position; po.y = 0f;
+            if (po.sqrMagnitude < 120f * 120f) return true;             // yan aynalar: kamera ışını ile perdelenmez
+        }
+        var cam = m != null && m.Cam != null ? m.Cam : Camera.main;
+        if (cam == null) return true;
+        if (!IsOccluded(cam, v)) return true;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        devOccluded++;
+#endif
+        return false;
+    }
+
+    readonly RaycastHit[] occHits = new RaycastHit[16];
+
+    bool IsOccluded(Camera cam, TrafficVehicle v)
+    {
+        Bounds b = v.WorldBounds;
+        b.Expand(0.4f);
+        Vector3 cp = cam.transform.position;
+        if ((b.center - cp).sqrMagnitude < 30f * 30f) return false;
+        Vector3 c = b.center, e = b.extents;
+        for (int i = 0; i < 9; i++)
+        {
+            Vector3 p = c;
+            if (i > 0)
+            {
+                int j = i - 1;
+                p.x += (j & 1) != 0 ? e.x : -e.x;
+                p.y += (j & 2) != 0 ? e.y : -e.y;
+                p.z += (j & 4) != 0 ? e.z : -e.z;
+            }
+            Vector3 d = p - cp;
+            float dist = d.magnitude;
+            if (dist < 1f) return false;
+            int n = Physics.RaycastNonAlloc(cp, d / dist, occHits, dist - 0.3f, ~0, QueryTriggerInteraction.Ignore);
+            bool blocked = false;
+            for (int k = 0; k < n && !blocked; k++)
+            {
+                var col = occHits[k].collider;
+                if (col == null || col.attachedRigidbody != null || col.transform.IsChildOf(v.transform)) continue;   // araçlar / dinamik cisimler perde değil
+                if (col is TerrainCollider || (col.bounds.size.y >= 5f && col.GetComponentInParent<Renderer>() != null)) blocked = true;
+            }
+            if (!blocked) return false;                                  // bir nokta bile açıksa görünür
+        }
+        return true;
     }
 
     bool TooCloseToOthers(Vector3 p, TrafficVehicle self)
@@ -375,6 +662,7 @@ public class TrafficSystem : MonoBehaviour
 
     void Update()
     {
+        if (graph != null && Time.timeScale > 0f) TickLights(Time.deltaTime);   // ışık döngüsü her karede (geri dönüşüm kısıtından bağımsız)
         if (graph == null || Time.timeScale <= 0f || Time.time < nextRecycle) return;
         nextRecycle = Time.time + 0.35f;
         Vector3 pp = PlayerPos();
@@ -407,11 +695,28 @@ public class TrafficSystem : MonoBehaviour
             bool stale = d > st.despawnDistance || (behind && d > st.behindDespawnDistance) || v.WantsRespawn;
             if (stale && respawned < st.maxRespawnsPerTick)
             {
-                bool seen = d < st.popInDistance && Visible(q) && v.WantTime < 10f;   // 10 sn'den uzun süredir takılı araç görünse de taşınır
-                if (!seen || (v.WantsRespawn && v.BlockedTime > st.stuckTimes.y * 3f))   // gözün önünde ışınlama yok
+                // Kesin kural: görünür araç asla taşınmaz / geri alınmaz; mesafe ve takılı kalma süresi bunu geçersiz kılamaz.
+                // Sıkışma / terminal isteği (WantsRespawn) için perdelenmiş araç da gizli sayılır; yalnızca mesafe nedeniyle taşınanlar düz IsSeen kullanır.
+                if (!(v.WantsRespawn ? IsSeenForRecycle(v) : IsSeen(v)))
                 {
-                    if (TrySpawn(v, pp, false)) { respawned++; UpdateFar(v, pp); continue; }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    bool wasTerminal = v.AtTerminal;
+#endif
+                    if (TrySpawn(v, pp, false))
+                    {
+                        respawned++; UpdateFar(v, pp);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                        devRecycled++; if (wasTerminal) devRecycledTerminal++;
+#endif
+                        continue;
+                    }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    devSpawnFail++;
+#endif
                 }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                else devDeferredSeen++;
+#endif
             }
             UpdateFar(v, pp);
             if (!behind && d < 320f)
@@ -425,10 +730,25 @@ public class TrafficSystem : MonoBehaviour
         if (Time.unscaledTime > nextLog)
         {
             nextLog = Time.unscaledTime + 15f;
-            Debug.Log("[Traffic] toplam " + vehicles.Count + ", hareketli " + moving + ", <150m: " + n150 + ", <300m: " + n300 + ", rotada önde: " + aheadRoute + ", karşıdan gelen: " + oncoming + ", bu turda geri dönüştürülen: " + respawned);
+            Debug.Log("[Traffic] toplam " + vehicles.Count + ", hareketli " + moving + ", <150m: " + n150 + ", <300m: " + n300 + ", rotada önde: " + aheadRoute + ", karşıdan gelen: " + oncoming + ", bu turda geri dönüştürülen: " + respawned +
+                      " | son 15 sn: yeniden doğan " + devRecycled + " (T-ucu/çıkmaz: " + devRecycledTerminal + "), görünür olduğu için ertelenen kontrol " + devDeferredSeen +
+                      " | takılı şu an: " + TrafficVehicle.DiagStalledNow + ", yol verme zaman aşımı (toplam): " + TrafficVehicle.DiagGhostPass +
+                      " | ışık: faz geçişi " + IntersectionController.DiagTransitions + " (gap-out " + IntersectionController.DiagGapOuts + ", max-green " + IntersectionController.DiagMaxGreens +
+                      "), kayıt kurtarma " + IntersectionController.DiagRecoveries +
+                      " | binaların arkasında gizli sayılan: " + devOccluded + ", gizli ama doğurma başarısız: " + devSpawnFail +
+                      "\n[Traffic] " + TrafficVehicle.DiagStopSummaryAndReset() + "\n" + DiagNpcLayerSummary(false));
+            devRecycled = devRecycledTerminal = devDeferredSeen = devOccluded = devSpawnFail = 0;
         }
 #endif
     }
 
-    void OnDestroy() { if (I == this) I = null; }
+    void OnDestroy()
+    {
+        if (I == this) I = null;
+        if (ignoreSet)
+        {
+            Physics.IgnoreLayerCollision(NpcLayer, NpcLayer, prevIgnore);   // global fizik ayarını eski haline getir
+            ignoreSet = false;
+        }
+    }
 }

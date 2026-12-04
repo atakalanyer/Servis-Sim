@@ -30,7 +30,19 @@ public static class HornSynth
     /// </summary>
     public static bool OneShot(int idx)
     {
-        return idx > 0 && idx < Garage.HornFiles.Length && Garage.HornFiles[idx] == "Horn_BabaKorna";
+        if (idx <= 0 || idx >= Garage.HornFiles.Length) return false;
+        string f = Garage.HornFiles[idx];
+        return f == "Horn_BabaKorna";
+    }
+
+    /// <summary>
+    /// Garaj önizlemesinde klip sonuna kadar çalsın mı? Oyunda (HornPlayer) yalnızca <see cref="OneShot"/> kornalar sonuna kadar çalar;
+    /// Okan Buruk oyunda basılı tutunca çalar, bırakınca susar, ama önizleme düğmesi uzun melodiyi baştan sona çalar.
+    /// </summary>
+    public static bool PreviewFull(int idx)
+    {
+        if (OneShot(idx)) return true;
+        return idx > 0 && idx < Garage.HornFiles.Length && Garage.HornFiles[idx] == "Horn_OkanBuruk";
     }
 
     /// <summary>Her kornanın gerçekçi ses seviyesi çarpanı (0-1); genel Efekt ayarıyla çarpılır.</summary>

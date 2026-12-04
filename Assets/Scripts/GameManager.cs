@@ -411,7 +411,10 @@ public class GameManager : MonoBehaviour
     {
         if (state != State.Playing) return;
         if (UIManager.Instance != null) UIManager.Instance.FlashDamage(Mathf.Clamp01(amount * 6f));
+#if UNITY_ANDROID || UNITY_IOS
+        // Handheld.Vibrate yalnızca Android / iOS'ta vardır; WebGL'de (mobil tarayıcı dahil) bu çağrı derlenmez, titreşim atlanır.
         if (GameData.D.haptics && Application.isMobilePlatform) Handheld.Vibrate();
+#endif
         if (IsFree) return;
         health = Mathf.Clamp01(health - Mathf.Max(0f, amount));
         if (combo > 0) combo = 0;

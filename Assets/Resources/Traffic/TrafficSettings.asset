@@ -21,7 +21,7 @@ MonoBehaviour:
   turnSpeedKmh: 20
   acceleration: 3.5
   brakeDeceleration: 8
-  laneOffset: 2.2
+  laneOffset: 2.0
   lookahead: {x: 6, y: 14}
   minSpurLength: 150
   safeGap: 6.5

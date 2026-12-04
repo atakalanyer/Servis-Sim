@@ -83,7 +83,8 @@ public class SteeringWheel : MonoBehaviour, IPointerDownHandler, IDragHandler, I
 public class TouchControls : MonoBehaviour
 {
     public Action<bool> onSignal;
-    public Image sigLIcon, sigRIcon;
+    public Action onHazard;                 // dörtlü flaşör düğmesi (UIManager.ToggleHazard'a bağlanır)
+    public Image sigLIcon, sigRIcon, hazIcon;
 
     RectTransform root;
     CanvasGroup cg;
@@ -140,6 +141,11 @@ public class TouchControls : MonoBehaviour
         var sr = MakeSignal("sig_r", 160f, 470f, false);
         sigLIcon = sl;
         sigRIcon = sr;
+
+        // dörtlü flaşör: sinyallerin yanında (PC'deki "warning" düğmesiyle aynı simge ve aynı UIManager.ToggleHazard işlevi)
+        var hz = Ui.IconButton(root, "warning", 86f * S, BtnStyle.Dark, () => { if (onHazard != null) onHazard(); });
+        Place(hz.GetComponent<RectTransform>(), 0f, 0f, 270f, 470f, 86f, 86f);
+        hazIcon = hz.icon;
     }
 
     RectTransform NewZone(string name, float ax, float ay, float x, float y, float w, float h)
@@ -245,6 +251,7 @@ public class TouchControls : MonoBehaviour
 
     void BuildTilt()
     {
+        if (!preview) UIDrive.ResetTiltNeutral();      // oyuna girişte elde tutulan duruş nötr olsun (SIFIRLA ile yeniden ayarlanabilir)
         var zone = NewZone("Tilt", 0f, 0f, 40f, 40f, 420f, 190f);
         var card = Ui.Card(zone, "Card", new Color(0.04f, 0.06f, 0.16f, 0.8f), 34);
         card.Fill();

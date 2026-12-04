@@ -97,7 +97,7 @@ public partial class MenuUI
 
         var tap = Ui.Txt(p, GameData.TouchScheme ? "BAŞLAMAK İÇİN DOKUN" : "BAŞLAMAK İÇİN TIKLA", 46, Color.white, TextAlignmentOptions.Center, true);
         tap.rectTransform.At(0.5f, 0f, 0f, 90f, 1200f, 70f);
-        var ver = Ui.Txt(p, GameConfig.Group + "  •  " + GameConfig.Version + "  •  Unity", 26, Theme.Dim, TextAlignmentOptions.Center, true);
+        var ver = Ui.Txt(p, GameConfig.Version + "  •  Unity", 26, Theme.Dim, TextAlignmentOptions.Center, true);
         ver.rectTransform.At(0.5f, 0f, 0f, 30f, 900f, 36f);
 
         var hit = Ui.Img(p, "Hit", Sprites.White(), new Color(0f, 0f, 0f, 0f), false, true);
@@ -311,10 +311,41 @@ public partial class MenuUI
             UITween.Slide(brt, new Vector2(1200f, 82f), new Vector2(-60f, 82f), 0.9f, 0.1f);
         }
 
+        if (Application.isMobilePlatform) AdaptHomeForMobile(p);
+
         if (avail && !dailyPrompted)
         {
             dailyPrompted = true;
             UITween.Wait(0.7f, () => { if (cur == MenuScreen.Home && (modal == null || !modal.IsOpen)) ShowDaily(); });
+        }
+    }
+
+    /// <summary>
+    /// Mobil ana sayfa: sol üstteki başlık bloğu (alttan ~450 birim) ile sol alttaki OYNA yığını (~620 birim) 1080 birimlik referans yükseklikte
+    /// sığar; geniş ekranlarda (20:9 vb.) tuval yüksekliği 1080'in altına düşünce üst üste biniyordu. Burada gerçek tuval yüksekliği (güvenli alan
+    /// düşülmüş) hesaplanır; köşeye çapalı tüm öğeler kendi köşelerine göre aynı oranda (en az 0,7) ölçeklenir ve güvenli alan payı kadar içeri alınır.
+    /// Masaüstünde (isMobilePlatform=false) çağrılmaz: düzen aynı kalır. Mobilde yalnızca yatay yön destekleniyor (GameData.MobileBoot).
+    /// </summary>
+    void AdaptHomeForMobile(RectTransform p)
+    {
+        float sc = Mathf.Sqrt((Screen.width / 1920f) * (Screen.height / 1080f));   // CanvasScaler: 1920x1080, match 0.5
+        if (sc <= 0.001f) return;
+        float H = Screen.height / sc;
+        Rect sa = Screen.safeArea;
+        float L = sa.xMin / sc, R = (Screen.width - sa.xMax) / sc, T = (Screen.height - sa.yMax) / sc, B = sa.yMin / sc;
+        float k = Mathf.Clamp((H - T - B) / 1120f, 0.7f, 1f);
+        foreach (Transform c in p)
+        {
+            var rt = c as RectTransform;
+            if (rt == null || rt.GetComponent<BusView>() != null) continue;        // tween'li araç görseli olduğu gibi kalır
+            if (rt.anchorMin != rt.anchorMax) continue;                            // tam ekran / uzayan öğeler
+            float ax = rt.anchorMin.x, ay = rt.anchorMin.y;
+            if ((ax != 0f && ax != 1f) || (ay != 0f && ay != 1f)) continue;        // yalnızca köşe çapalılar
+            Vector2 pos = rt.anchoredPosition;
+            pos.x = pos.x * k + (ax == 0f ? L : -R);
+            pos.y = pos.y * k + (ay == 0f ? B : -T);
+            rt.anchoredPosition = pos;
+            rt.localScale = rt.localScale * k;
         }
     }
 
@@ -458,6 +489,7 @@ public partial class MenuUI
     {
         if (modal != null && modal.IsOpen) return;
         modal = UIModal.Open(root, "SERBEST MOD", 1160f, 860f);
+        freeModal = modal;
         var m = modal;
         var c = m.content;
         var d = GameData.D;
@@ -575,8 +607,10 @@ public partial class MenuUI
             node.GetComponent<RectTransform>().At(0f, 0.5f, pos[i].x, pos[i].y, 150f, 150f);
             for (int s2 = 0; s2 < 3; s2++)
             {
+                // düğme sol-orta (pivot 0,0.5) çapalı: merkezi pos.x + 75. Yıldızlar da merkez pivotla o merkeze göre dizilir.
                 var sImg = Ui.Icon(map, s2 < stars ? "star" : "star_off", 44f, Color.white);
-                sImg.rectTransform.At(0f, 0.5f, pos[i].x + (s2 - 1) * 48f, pos[i].y - 108f + (s2 == 1 ? -8f : 0f), 44f, 44f);
+                sImg.rectTransform.At(0f, 0.5f, pos[i].x + 75f + (s2 - 1) * 48f, pos[i].y - 108f + (s2 == 1 ? -8f : 0f), 44f, 44f);
+                sImg.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             }
         }
 

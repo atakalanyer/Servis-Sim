@@ -28,7 +28,7 @@ public static class ServisSetup
     static void Menu() { Run(true); }
 
     [MenuItem("Tools/Servis Test/Tüm araçları aç (sadece Editor)")]
-    static void UnlockAll() { PlayerPrefs.SetInt(Vehicles.DevUnlockKey, 1); PlayerPrefs.Save(); Debug.Log("[Servis Test] Tüm araçlar Editor'de açıldı. Garajdan Transit ve Crafter'ı seçebilirsin."); }
+    static void UnlockAll() { PlayerPrefs.SetInt(Vehicles.DevUnlockKey, 1); PlayerPrefs.Save(); Debug.Log("[Servis Test] Tüm araçlar Editor'de açıldı. Garajdan Tarvo ve Voyo'yu seçebilirsin."); }
 
     [MenuItem("Tools/Servis Test/Araç kilitlerini normale döndür")]
     static void LockAll() { PlayerPrefs.SetInt(Vehicles.DevUnlockKey, 0); PlayerPrefs.Save(); Debug.Log("[Servis Test] Araç kilitleri normale döndü."); }
@@ -136,7 +136,7 @@ public static class ServisSetup
         catch (System.Exception e) { report.Add("Servis modeli taşınamadı: " + e.Message); }
 
         // 3) modeller ve sesler
-        string[] res = { "Bus/okul-servisi-beyaz_fixed", "Cars/ford-transit-l2h2-okul-tasiti", "Cars/volkswagen-crafter-okul-tasiti" };
+        string[] res = { "Bus/okul-servisi-beyaz_fixed", "Cars/kestro-tarvo-l2h2-okul-tasiti", "Cars/halden-voyo-okul-tasiti" };
         for (int i = 0; i < res.Length; i++)
         {
             var go = Resources.Load<GameObject>(res[i]);

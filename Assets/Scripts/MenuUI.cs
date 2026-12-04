@@ -38,6 +38,7 @@ public partial class MenuUI : MonoBehaviour
     TMP_Text coinTxt, starTxt;
     int shownCoins = -1;
     UIModal modal;
+    UIModal freeModal;      // Serbest Mod ayar penceresi (açıkken arka plan kamerası döner)
 
     void Awake()
     {
@@ -186,6 +187,8 @@ public partial class MenuUI : MonoBehaviour
             shownCoins = GameData.D.coins;
             coinTxt.text = Ui.Num(shownCoins);
         }
+        // 3B arka plan sabit; yalnızca Serbest Mod penceresi açıkken şehir etrafında yavaşça döner (kapanınca durur)
+        if (use3D) MapRuntime.I.MenuOrbit = freeModal != null && freeModal.IsOpen;
         for (int i = 0; i < tickers.Count; i++)
         {
             try { tickers[i](); }
